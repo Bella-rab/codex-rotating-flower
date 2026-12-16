@@ -43,7 +43,7 @@ class IntegratedPackageTests(unittest.TestCase):
                 archive = package.build(output, runtime)
             manifest = json.loads((output / 'package_manifest.json').read_text())
             self.assertEqual(manifest['supported_sources'],
-                             ['codex', 'workbuddy', 'dsh', 'qodercn', 'claude'])
+                             ['codex', 'workbuddy', 'dsh', 'qodercn', 'claude', 'zcode'])
             self.assertEqual(manifest['source_selection'], 'installed-apps')
             self.assertEqual(manifest['auto_detected_sources'],
                              ['codex', 'workbuddy', 'dsh', 'qodercn'])

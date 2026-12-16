@@ -36,7 +36,7 @@ class WindowsPackageTests(unittest.TestCase):
         (root / 'LICENSE').write_text('fixture license')
         (root / 'docs').mkdir()
         for name in ('windows.md', 'windows-contributions.md', 'qodercn.md',
-                     'claude-code.md', 'claude-code-validation.md'):
+                     'claude-code.md', 'claude-code-validation.md', 'zcode.md'):
             (root / 'docs' / name).write_text('fixture documentation')
         for name in package.BRIDGE_FILES:
             (source / 'integrated' / name).write_text('# fixture\n')
