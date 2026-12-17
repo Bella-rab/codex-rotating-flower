@@ -87,6 +87,7 @@ class WindowsPackageTests(unittest.TestCase):
                 self.assertIn('qodercn', manifest['supported_sources'])
                 self.assertIn('claude', manifest['supported_sources'])
                 self.assertIn('claude', manifest['explicit_opt_in_sources'])
+                self.assertIn('zcode', manifest['explicit_opt_in_sources'])
                 self.assertIn('workbuddy,claude', manifest['source_choices'])
                 self.assertIn('codex,workbuddy,dsh,qodercn', manifest['source_choices'])
                 self.assertFalse(manifest['qodercn_windows_runtime_verified'])

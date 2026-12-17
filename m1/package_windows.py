@@ -125,7 +125,7 @@ def build(output: Path, source_commit=None):
                 'installation_network_downloads': True, 'hardware_verified': False,
                 'windows_runtime_verified': False, 'default_dry_run': True,
                 'supported_sources': ['codex', 'workbuddy', 'dsh', 'qodercn', 'claude', 'zcode'],
-                'explicit_opt_in_sources': ['claude'], 'source_choices': list(SOURCES),
+                'explicit_opt_in_sources': ['claude', 'zcode'], 'source_choices': list(SOURCES),
                 'dsh_windows_integrated': True, 'dsh_profile': 'desktop',
                 'dsh_windows_runtime_verified': False,
                 'qodercn_windows_runtime_verified': False,

@@ -46,7 +46,7 @@ From the repository root:
 
 ```sh
 python m1/integrated/integrated_bridge.py --source zcode --once
-python m1/integrated/integrated_bridge.py --source zcode,zcode-root /absolute/path/to/zcode --once
+python m1/integrated/integrated_bridge.py --source zcode --zcode-root /absolute/path/to/zcode --once
 ```
 
 `--once` observes for about five seconds and prints state without controlling
@@ -56,6 +56,12 @@ session.
 
 Use `--source codex,zcode` to combine sources. `both` and `all` retain their
 historical meanings and do not enable ZCode.
+
+For the macOS source installer, explicitly choose the sources to keep.
+For example, `python3 m1/integrated_setup.py install --source codex,zcode`
+replaces the active bridge configuration and enables hardware. Use the
+read-only check above first. Reinstalling without `--source` preserves
+the ZCode opt-in and saved root.
 
 For the Windows source installer (software-only validation):
 
@@ -79,5 +85,6 @@ reinstallation unless overridden.
 - Wait/approval states are not mapped to the attention light for this source;
   only rotation is driven.
 - ZCode's event log and session database are internal formats and may change
-  between versions. Unknown or unreadable data fails quiet (the source
-  reports `not_initialized` or `error` rather than a false ready state).
+  between versions. Missing logs report `not_initialized`. A read error on a selected log
+  reports `error`. Unrecognized events are ignored. A ready observer does
+  not prove that this ZCode version emits compatible events.

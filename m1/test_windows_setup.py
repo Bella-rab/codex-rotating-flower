@@ -51,6 +51,14 @@ class WindowsSetupTests(unittest.TestCase):
             'workbuddy_root': str((root / '自定 workbuddy').resolve()), 'port': 'COM12',
             'codex_endpoint': r'\\.\pipe\confirmed fixture', 'dry_run': False, **settings}}
 
+    def test_zcode_home_saved_on_opt_in_and_preserved_on_upgrade(self):
+        args = setup.make_parser().parse_args(['install', '--source', 'zcode'])
+        with patch.dict(os.environ, {'ZCODE_HOME': str(self.home / 'custom root')}):
+            settings = setup.merged_settings(None, args)
+        self.assertEqual(settings['zcode_root'], str((self.home / 'custom root').resolve()))
+        again = setup.merged_settings({'settings': settings}, args)
+        self.assertEqual(again['zcode_root'], settings['zcode_root'])
+
     def test_first_install_is_dry_run_and_upgrade_preserves_all_settings(self):
         args = setup.make_parser().parse_args(['install'])
         self.assertTrue(setup.merged_settings(None, args)['dry_run'])

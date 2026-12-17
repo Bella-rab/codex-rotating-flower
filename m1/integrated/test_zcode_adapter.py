@@ -2,6 +2,8 @@
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import os
+from unittest.mock import patch
 import sqlite3
 import sys
 import tempfile
@@ -158,6 +160,42 @@ class ZCodeAdapterTests(unittest.TestCase):
             stream.write('{"broken": \n')
         self.append(event(self.now - 5, 'turn.started', turn=TURN))
         self.assertEqual(self.make_source().poll(self.now)['motor'], 'RUN MEDIUM')
+
+    def test_restart_after_midnight_does_not_revive_closed_turns(self):
+        tomorrow = self.logs / 'zcode-2026-12-15.jsonl'
+        self.append(event(self.now - 5, 'turn.started', turn=TURN),
+                    event(self.now - 4, 'turn.started', session=OTHER, turn=TURN2))
+        self.append(event(self.now - 2, 'turn.completed', turn=TURN),
+                    event(self.now - 1, 'turn.failed', session=OTHER, turn=TURN2),
+                    path=tomorrow)
+        os.utime(self.log, (self.now - 4, self.now - 4))
+        state = self.make_source().poll(self.now)
+        self.assertEqual(state['motor'], 'STOP')
+        self.assertEqual(state['working_threads'], [])
+
+    def test_new_session_uses_its_speed_before_next_periodic_refresh(self):
+        self.append(event(self.now, 'startup'))
+        source = self.make_source()
+        source.poll(self.now)
+        self.write_model_selection(SESSION, 'max')
+        self.append(event(self.now + 2, 'turn.started', turn=TURN))
+        self.assertEqual(source.poll(self.now + 2)['motor'], 'RUN ULTRA')
+
+    def test_unreadable_active_log_stops_and_recovers(self):
+        self.append(event(self.now, 'turn.started', turn=TURN))
+        source = self.make_source()
+        self.assertEqual(source.poll(self.now)['motor'], 'RUN MEDIUM')
+        self.append(event(self.now + 1, 'turn.completed', turn=TURN))
+        with patch('zcode_adapter.open_read_shared', side_effect=PermissionError):
+            state = source.poll(self.now + 1)
+        self.assertEqual(state['readiness'], 'error')
+        self.assertEqual(state['motor'], 'STOP')
+        self.assertEqual(source.poll(self.now + 2)['motor'], 'STOP')
+
+    def test_invalid_time_cannot_start_motor(self):
+        self.append(dict(event(self.now, 'turn.started', turn=TURN), timestamp='?'),
+                    event(self.now + 3600, 'turn.started', turn=TURN2))
+        self.assertEqual(self.make_source().poll(self.now)['motor'], 'STOP')
 
     def test_speed_mapping(self):
         self.assertEqual(speed_for_effort('low'), 'LOW')

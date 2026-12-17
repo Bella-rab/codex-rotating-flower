@@ -47,7 +47,7 @@ class IntegratedPackageTests(unittest.TestCase):
             self.assertEqual(manifest['source_selection'], 'installed-apps')
             self.assertEqual(manifest['auto_detected_sources'],
                              ['codex', 'workbuddy', 'dsh', 'qodercn'])
-            self.assertEqual(manifest['explicit_opt_in_sources'], ['claude'])
+            self.assertEqual(manifest['explicit_opt_in_sources'], ['claude', 'zcode'])
             self.assertEqual(manifest['zip_sha256'], hashlib.sha256(archive.read_bytes()).hexdigest())
             with zipfile.ZipFile(archive) as zipped:
                 contents = zipped.namelist()

@@ -156,7 +156,7 @@ def build(output: Path, python_archive: Path) -> Path:
         'version': VERSION, 'architecture': 'arm64', 'source_selection': 'installed-apps',
         'supported_sources': ['codex', 'workbuddy', 'dsh', 'qodercn', 'claude', 'zcode'],
         'auto_detected_sources': ['codex', 'workbuddy', 'dsh', 'qodercn'],
-        'explicit_opt_in_sources': ['claude'], 'python_source': PYTHON_URL,
+        'explicit_opt_in_sources': ['claude', 'zcode'], 'python_source': PYTHON_URL,
         'python_sha256': digest, 'resources': checksums,
         'zip_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
         'apple_developer_signed': False, 'notarized': False,

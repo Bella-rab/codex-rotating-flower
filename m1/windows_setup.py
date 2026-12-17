@@ -16,6 +16,7 @@ import uuid
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'integrated'))
 from platform_support import read_status_snapshot
+from zcode_adapter import resolve_root as resolve_zcode_root
 from source_config import CHOICES, enabled_sources
 from claude_code_adapter import claude_root as resolve_claude_root
 from dsh_setup import DshPluginChange
@@ -142,8 +143,8 @@ def merged_settings(previous, args):
     if result['qoder_app_data'] is not None:
         result['qoder_app_data'] = str(Path(result['qoder_app_data']).expanduser().resolve())
     result['claude_root'] = str(resolve_claude_root(result['claude_root']))
-    if result['zcode_root'] is not None:
-        result['zcode_root'] = str(Path(result['zcode_root']).expanduser().resolve())
+    if result['zcode_root'] is not None or 'zcode' in enabled_sources(result['source']):
+        result['zcode_root'] = str(resolve_zcode_root(result['zcode_root']))
     return result
 
 

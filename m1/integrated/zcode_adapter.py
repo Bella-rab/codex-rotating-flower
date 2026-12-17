@@ -57,6 +57,10 @@ def default_root():
     return Path(os.environ.get('ZCODE_HOME') or (Path.home() / '.zcode'))
 
 
+def resolve_root(root=None):
+    return Path(root if root is not None else default_root()).expanduser().resolve()
+
+
 def speed_for_effort(effort):
     if not isinstance(effort, str) or not effort.strip():
         return None
@@ -93,10 +97,7 @@ class _LogReader:
 
     def read_new(self):
         """Return new candidate JSON records since the last read."""
-        try:
-            stat = self.path.stat()
-        except OSError:
-            return []
+        stat = self.path.stat()
         identity = (stat.st_dev, stat.st_ino)
         size = stat.st_size
         if self.inode != identity or size < self.offset:
@@ -107,21 +108,15 @@ class _LogReader:
             self.partial = b''
             if self.offset > 0:
                 # Skip the partial line where the tail window begins.
-                try:
-                    with open_read_shared(self.path) as stream:
-                        stream.seek(self.offset)
-                        stream.readline()
-                        self.offset = stream.tell()
-                except OSError:
-                    return []
+                with open_read_shared(self.path) as stream:
+                    stream.seek(self.offset)
+                    stream.readline()
+                    self.offset = stream.tell()
         if size <= self.offset:
             return []
-        try:
-            with open_read_shared(self.path) as stream:
-                stream.seek(self.offset)
-                raw = stream.read(size - self.offset)
-        except OSError:
-            return []
+        with open_read_shared(self.path) as stream:
+            stream.seek(self.offset)
+            raw = stream.read(size - self.offset)
         self.offset = size
         data = self.partial + raw
         lines = data.split(b'\n')
@@ -143,7 +138,7 @@ class ZCodeSource:
     """One snapshot per poll in the same shape as the other bridge sources."""
 
     def __init__(self, root=None, stale_seconds=STALE_SECONDS):
-        self.root = Path(root) if root is not None else default_root()
+        self.root = resolve_root(root)
         self.logs_dir = self.root / 'cli' / 'log'
         self.db_path = self.root / 'cli' / 'db' / 'db.sqlite'
         self.stale_seconds = stale_seconds
@@ -202,6 +197,9 @@ class ZCodeSource:
             if observed > entry[2]:
                 entry[2] = observed
         if event == 'turn.started':
+            # Do not replay undated or future starts as current motor activity.
+            if stamp is None or stamp > now + 5:
+                return
             if not isinstance(turn_id, str) or not turn_id:
                 return
             if len(self.open_turns) >= MAX_OPEN_TURNS:
@@ -223,7 +221,7 @@ class ZCodeSource:
 
     def _refresh_db_effort(self, now):
         """Read the selected reasoning level from ZCode's session metadata."""
-        if now - self.last_effort_refresh < 30:
+        if self.last_effort_refresh and now - self.last_effort_refresh < 30:
             return
         self.last_effort_refresh = now
         if not self.db_path.is_file():
@@ -290,11 +288,17 @@ class ZCodeSource:
             return self.quiet('not_initialized', '在 ZCode 开始一次任务后会自动联动。')
         watched = set(paths)
         self.readers = {path: reader for path, reader in self.readers.items() if path in watched}
-        for path in paths:
+        previous = set(self.open_turns)
+        # Replay yesterday before today, even if yesterday's file was touched
+        # later. A terminal record must win over a pre-midnight start.
+        for path in sorted(paths):
             try:
                 self._consume(path, now)
             except OSError:
-                continue
+                return self.quiet('error', error='ZCode 日志不可读取')
+        if any(self.open_turns[key][0] not in self.effort
+               for key in self.open_turns.keys() - previous):
+            self.last_effort_refresh = 0.0
         self._refresh_db_effort(now)
         working, speeds = self._active(now)
         motor = 'STOP'
